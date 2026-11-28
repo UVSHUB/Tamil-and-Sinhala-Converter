@@ -1,73 +1,54 @@
-# Dependency directories
-node_modules/
-jspm_packages/
-web_components/
+# Virtual environments
 .venv/
 venv/
 ENV/
 env/
-pyvenv.cfg
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
 .pytest_cache/
 .coverage
 htmlcov/
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
+.mypy_cache/
+.ruff_cache/
 
-# Build outputs
-dist/
+# Secrets
+.env
+.env.*
+!.env.example
+*.db
+*.db.bak
+*.pem
+*.pfx
+
+# Runtime output
+recordings/*
+!recordings/.gitkeep
+*.wav
+*.log
+
+# Build artifacts
 build/
-*.egg-info/
-src/*.egg-info/
+dist/
 out/
+
+# Legacy dump (not part of the product)
+_archive/
+
+# Node leftovers
+node_modules/
 .next/
 .nuxt/
 .cache/
 
-# Local configuration and secrets
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-*.private.key
-*.pem
-*.pfx
-scratch/
-*.db
-*.db.bak
-
-# IDEs and editors
+# IDE / OS
 .idea/
 .vscode/
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
 *.sw?
-.project
-.classpath
-.settings/
-
-# OS metadata
 .DS_Store
 Thumbs.db
-ehthumbs.db
 Desktop.ini
-*.log
-
-# Flutter / Dart build artifacts
-.dart_tool/
-.flutter-plugins
-.flutter-plugins-dependencies
-build/
-local.properties
-ephemeral/
-*.iml
-.gradle/
-.kotlin/
-*.salive
-Generated.xcconfig
-flutter_export_environment.sh
-*.wav

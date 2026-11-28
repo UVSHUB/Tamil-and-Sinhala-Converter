@@ -1,59 +1,40 @@
 [build-system]
-requires = ["setuptools>=61.0", "wheel"]
+requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "sinhala-tamil-converter"
+name = "sintam-call-engine"
 version = "1.0.0"
-description = "A fast, modular Python package for bidirectional Sinhala and Tamil text translation and conversion."
+description = "Live Sinhala ↔ Tamil call translation engine (WebSocket + Gemini Live)"
 readme = "README.md"
-authors = [
-    { name = "Translator Project Team", email = "developer@example.com" }
-]
-license = { text = "MIT" }
-requires-python = ">=3.9"
-keywords = ["sinhala", "tamil", "translation", "converter", "nlp", "gemini"]
-classifiers = [
-    "Development Status :: 4 - Beta",
-    "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
-    "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.13",
-    "Topic :: Text Processing :: Linguistic",
-]
+requires-python = ">=3.11"
+license = { text = "Proprietary" }
+authors = [{ name = "SinTam" }]
+keywords = ["translation", "sinhala", "tamil", "websocket", "gemini", "telephony"]
 dependencies = [
-    "google-genai>=0.1.0",
-    "pydantic>=2.0.0",
-    "fastapi>=0.109.0",
-    "uvicorn>=0.27.0",
-    "websockets>=12.0",
-    "colorama>=0.4.6",
+  "fastapi>=0.110",
+  "uvicorn>=0.28",
+  "websockets>=14",
+  "google-genai>=2.17",
+  "python-dotenv>=1",
 ]
 
 [project.optional-dependencies]
-dev = [
-    "pytest>=8.0.0",
-    "pytest-asyncio>=0.23.0",
-    "httpx>=0.27.0",
-    "ruff>=0.3.0",
+demo = [
+  "sounddevice>=0.5",
+]
+all = [
+  "sounddevice>=0.5",
 ]
 
 [project.scripts]
-st-convert = "sinhala_tamil_converter.cli:main"
-sintam = "backend.cli:start"
+sintam = "sintam:main"
+
+[project.urls]
+Homepage = "https://github.com/"
 
 [tool.setuptools.packages.find]
-include = ["src*", "backend*", "frontend*"]
+include = ["call_engine*"]
 
 [tool.setuptools.package-data]
-"*" = ["dist/**/*", "dist/*"]
-
-[tool.pytest.ini_options]
-pythonpath = [".", "src", "backend"]
-testpaths = ["tests", "backend/tests"]
-asyncio_mode = "auto"
-asyncio_default_fixture_loop_scope = "function"
+call_engine = ["static/*"]

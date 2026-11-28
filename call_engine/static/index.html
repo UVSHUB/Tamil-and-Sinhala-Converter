@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SinTam Live Call Translator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f0f3ff;
+      --muted: #94a3bb;
+      --line: #273248;
+      --violet: #a49aff;
+      --mint: #45e5af;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      border-top: 8px solid #104e76;
+      color: var(--ink);
+      background: radial-gradient(ellipse at 12% 12%, #1d2035, transparent 46%),
+        radial-gradient(ellipse at 95% 100%, #172a32, transparent 36%), #060a18;
+      font: 15px "Outfit", system-ui, sans-serif;
+    }
+    button { font: inherit; cursor: pointer; }
+    button:disabled { opacity: .65; cursor: not-allowed; }
+    button:focus-visible { outline: 2px solid #d8d2ff; outline-offset: 4px; }
+    .hero, .brand-group, .toolbar, .panel-head {
+      display: flex;
+      align-items: center;
+    }
+    .hero {
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 17px;
+      border-bottom: 1px solid var(--line);
+      background: #06091966;
+    }
+    .brand-group, .toolbar { gap: 10px; }
+    .brand-mark, .chat-button {
+      display: grid;
+      place-items: center;
+      color: white;
+      background: linear-gradient(145deg, #7569f5, #713bea);
+      box-shadow: 0 6px 16px #6a48ee40;
+    }
+    .brand-mark { width: 40px; height: 40px; border-radius: 13px; font-size: 23px; }
+    h1, h2, p { margin: 0; }
+    h1 { display: inline; font-size: 17px; }
+    .lead { margin-top: 3px; font-size: 12px; color: var(--muted); }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      padding: 5px 10px;
+      font-size: 12px;
+      background: #202b3d;
+      color: #b2c0d6;
+    }
+    .brand-live { margin-left: 5px; color: var(--violet); background: #29274d; }
+    #connection[data-state="live"] { color: var(--mint); }
+    .icon-button, .clear, .segment button {
+      border: 1px solid #37455d;
+      border-radius: 9px;
+      background: #182235;
+      color: #c0cce1;
+    }
+    .icon-button { width: 34px; height: 34px; padding: 0; }
+    button[aria-expanded="true"], .segment button.active {
+      color: #d3ccff;
+      border-color: #6e5cc2;
+      background: #29234c;
+    }
+    main { padding: 14px 17px 20px; display: grid; gap: 17px; }
+    .direction, .settings, .panel {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: linear-gradient(115deg, #20273b, #111829 67%);
+    }
+    .direction {
+      width: min(100%, 576px);
+      margin-inline: auto;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      text-align: center;
+      align-items: center;
+      gap: 18px;
+      padding: 14px 20px;
+    }
+    .direction span, .field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .direction strong { display: block; margin-top: 3px; font-size: 17px; }
+    .source-label { color: var(--violet); }
+    .target-label, .direction .arrow { color: var(--mint); }
+    .direction .arrow { font-size: 24px; line-height: 1; }
+    .settings { width: min(100%, 576px); margin-inline: auto; padding: 16px; }
+    .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .field-label { color: var(--muted); margin-bottom: 8px; }
+    .segment { display: flex; flex-wrap: wrap; gap: 6px; }
+    .segment button { padding: 7px 10px; }
+    .hint { color: var(--muted); font-size: 13px; margin-top: 12px; }
+    .stage {
+      position: relative;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      justify-items: center;
+      min-height: clamp(410px, 54vh, 540px);
+      padding: 35px 18px 36px;
+      border: 1px solid var(--line);
+      border-radius: 19px;
+      background: radial-gradient(ellipse at center, #131321, transparent 70%), #050817;
+    }
+    .status-bar {
+      align-self: start;
+      text-align: center;
+      color: var(--violet);
+      background: #22203b;
+    }
+    .status-bar[data-state="connecting"], .status-bar[data-state="live"] {
+      color: #ffbf54;
+      background: #2c2015;
+      border-color: #654515;
+    }
+    .status-bar[data-state="error"] { color: #ff9da7; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+    .voice-control {
+      width: min(100%, 575px);
+      display: grid;
+      justify-items: center;
+      align-content: center;
+      position: relative;
+    }
+    .wave {
+      position: absolute;
+      inset: 0 0 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3px;
+      pointer-events: none;
+    }
+    .wave i {
+      flex: 1;
+      max-width: 4px;
+      height: calc(var(--base) * (1 + var(--level, 0) * 2));
+      border-radius: 99px;
+      background: #e0dfff;
+      opacity: var(--opacity);
+      transition: height 90ms linear;
+    }
+    .primary {
+      display: grid;
+      place-items: center;
+      z-index: 1;
+      width: clamp(96px, 15vw, 126px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      border: 2px solid #e1d9ff;
+      background: linear-gradient(145deg, #8065fb, #5d31ce);
+      color: #fff;
+      box-shadow: 0 12px 38px #6a48ee55;
+    }
+    .primary.stop {
+      background: linear-gradient(145deg, #ff9e0c, #ed6609);
+      box-shadow: 0 12px 38px #ed870c45;
+      border-color: #ffebd4;
+    }
+    .primary:hover:not(:disabled) { filter: brightness(1.12); }
+    .mic-icon {
+      position: relative;
+      width: 30px;
+      height: 22px;
+      margin-top: 7px;
+      border: 3px solid currentColor;
+      border-top: 0;
+      border-radius: 0 0 18px 18px;
+    }
+    .mic-icon::before, .mic-icon::after { content: ""; position: absolute; }
+    .mic-icon::before {
+      width: 12px; height: 24px; border: 3px solid currentColor;
+      border-radius: 12px; bottom: 4px; left: 3px;
+    }
+    .mic-icon::after { width: 3px; height: 8px; background: currentColor; top: 19px; left: 10.5px; }
+    .stop .mic-icon { width: 21px; height: 21px; margin: 0; border: 0; border-radius: 4px; background: currentColor; }
+    .stop .mic-icon::before, .stop .mic-icon::after { display: none; }
+    .mic-hint { margin-top: 28px; color: var(--muted); }
+    .clear { padding: 9px 18px; background: transparent; }
+    .chat-button {
+      position: absolute;
+      bottom: 11px;
+      right: 17px;
+      width: 50px;
+      height: 50px;
+      border: 1px solid #8266fb;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #7569f5, #713bea);
+    }
+    .chat-icon { display: block; position: relative; width: 17px; height: 13px; border: 2px solid currentColor; border-radius: 3px; }
+    .chat-icon::after {
+      content: ""; position: absolute; left: 0; bottom: -5px; width: 5px; height: 5px;
+      border-left: 2px solid currentColor; transform: skewY(-35deg);
+    }
+    .panel {
+      padding: 16px 18px;
+      background: linear-gradient(115deg, #111829 55%, #22343e);
+    }
+    .panel-head { justify-content: space-between; margin-bottom: 12px; }
+    h2 { font-size: 14px; color: #c0cce1; }
+    .log {
+      margin: 0;
+      padding: 12px 16px;
+      min-height: 105px;
+      max-height: 180px;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #060b19bd;
+      color: #abd1f0;
+      font: 12px/1.65 ui-monospace, Consolas, monospace;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 480px) {
+      .hero { padding-inline: 12px; }
+      .brand-group, .toolbar { gap: 6px; }
+      .lead { max-width: 135px; }
+      main { padding-inline: 10px; }
+      .direction { gap: 8px; padding-inline: 10px; }
+      .settings-grid { grid-template-columns: 1fr; }
+      .stage { min-height: 405px; }
+      .wave { gap: 2px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .wave i { transition: none; } }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="brand-group">
+      <span class="brand-mark" aria-hidden="true">✧</span>
+      <div>
+        <h1>SinTam</h1> <span class="pill brand-live">LIVE</span>
+        <p class="lead">Real-time voice translator</p>
+      </div>
+    </div>
+    <div class="toolbar">
+      <span class="pill" id="connection">Offline</span>
+      <button class="icon-button" id="settingsBtn" type="button" aria-label="Call settings" title="Call settings" aria-controls="settings" aria-expanded="false">⚙</button>
+      <button class="icon-button" id="telemetryBtn" type="button" aria-label="Developer telemetry" title="Developer telemetry" aria-controls="telemetry" aria-expanded="true">›_</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="direction" aria-label="Translation direction">
+      <div><span class="source-label">Speaking</span><strong id="sourceLanguage">Sinhala</strong></div>
+      <span class="arrow" aria-hidden="true">⟶</span>
+      <div><span class="target-label">Translating to</span><strong id="targetLanguage">Tamil</strong></div>
+    </section>
+
+    <section class="settings" id="settings" aria-label="Call settings" hidden>
+      <div class="settings-grid">
+        <div>
+          <p class="field-label">I am speaking</p>
+          <div class="segment" id="langs" role="group" aria-label="Language">
+            <button type="button" data-lang="sinhala">Sinhala</button>
+            <button type="button" data-lang="tamil">Tamil</button>
+          </div>
+        </div>
+        <div>
+          <p class="field-label">Record this call?</p>
+          <div class="segment" id="recordOpts" role="group" aria-label="Recording">
+            <button type="button" data-record="0">No</button>
+            <button type="button" data-record="1">Yes, save audio</button>
+          </div>
+        </div>
+      </div>
+      <p class="hint">Use headphones to avoid echo. Recordings download when you stop.</p>
+    </section>
+
+    <section class="stage" aria-label="Call controls">
+      <div class="pill status-bar" role="status">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="status">Ready</span>
+      </div>
+      <div class="voice-control">
+        <div class="wave" id="level" aria-hidden="true"></div>
+        <button id="toggle" class="primary" type="button" aria-label="Start translation">
+          <span class="mic-icon" aria-hidden="true"></span>
+        </button>
+        <p class="mic-hint" id="micHint">Tap to start</p>
+      </div>
+      <button class="clear" id="clear" type="button">Clear</button>
+      <button class="chat-button" id="transcriptBtn" type="button" aria-label="Transcript" title="Transcript" aria-controls="transcript" aria-expanded="false">
+        <span class="chat-icon" aria-hidden="true"></span>
+      </button>
+    </section>
+
+    <section class="panel" id="transcript" aria-labelledby="transcriptHeading" hidden>
+      <div class="panel-head"><h2 id="transcriptHeading">Transcript</h2></div>
+      <div class="log" id="transcriptLog" role="log">Transcribed speech and translations appear here.</div>
+    </section>
+    <section class="panel" id="telemetry" aria-labelledby="telemetryHeading">
+      <div class="panel-head"><h2 id="telemetryHeading">Developer Telemetry</h2></div>
+      <div id="log" class="log" role="log">Start a call to see connection and audio events.</div>
+    </section>
+  </main>
+  <script>
+    const statusEl = document.getElementById("status");
+    const connectionEl = document.getElementById("connection");
+    const levelEl = document.getElementById("level");
+    const logEl = document.getElementById("log");
+    const toggleBtn = document.getElementById("toggle");
+    const micHint = document.getElementById("micHint");
+    const transcriptLog = document.getElementById("transcriptLog");
+    const sourceLanguage = document.getElementById("sourceLanguage");
+    const targetLanguage = document.getElementById("targetLanguage");
+    const langBtns = [...document.querySelectorAll("#langs button")];
+    const recordBtns = [...document.querySelectorAll("#recordOpts button")];
+
+    const params = new URLSearchParams(location.search);
+    let language = ["sinhala", "tamil"].includes(params.get("lang")) ? params.get("lang") : "sinhala";
+    let recordCall = params.get("record") === "1";
+    let running = false;
+    let socket, micCtx, playCtx, micStream, processor, playQueue = [], playing = false;
+    let micChunks = [], translationChunks = [], transcriptLines = [];
+
+    for (let i = 0; i < 64; i++) {
+      const bar = document.createElement("i");
+      const distance = Math.abs(i - 31.5) / 31.5;
+      const height = 5 + (1 - distance) * (8 + 14 * Math.sin(i * 0.14) ** 2);
+      bar.style.setProperty("--base", `${height}px`);
+      bar.style.setProperty("--opacity", 1 - 0.68 * distance);
+      levelEl.append(bar);
+    }
+
+    for (const id of ["settings", "telemetry", "transcript"]) {
+      const panel = document.getElementById(id);
+      const button = document.getElementById(`${id}Btn`);
+      button.addEventListener("click", () => {
+        panel.hidden = !panel.hidden;
+        button.setAttribute("aria-expanded", String(!panel.hidden));
+        if (!panel.hidden && id === "transcript") panel.scrollIntoView({ block: "nearest" });
+      });
+    }
+
+    const transcriptPlaceholder = transcriptLog.textContent;
+    const logPlaceholder = logEl.textContent;
+    document.getElementById("clear").addEventListener("click", () => {
+      logEl.textContent = logPlaceholder;
+      transcriptLog.textContent = transcriptPlaceholder;
+    });
+
+    function selectButton(button, selected) {
+      button.classList.toggle("active", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    }
+
+    function syncLangButtons() {
+      langBtns.forEach((b) => selectButton(b, b.dataset.lang === language));
+      sourceLanguage.textContent = language === "sinhala" ? "Sinhala" : "Tamil";
+      targetLanguage.textContent = language === "sinhala" ? "Tamil" : "Sinhala";
+    }
+    function syncRecordButtons() {
+      recordBtns.forEach((b) => selectButton(b, (b.dataset.record === "1") === recordCall));
+    }
+    syncLangButtons();
+    syncRecordButtons();
+    langBtns.forEach((b) => b.addEventListener("click", () => {
+      if (running) return;
+      language = b.dataset.lang;
+      syncLangButtons();
+    }));
+    recordBtns.forEach((b) => b.addEventListener("click", () => {
+      if (running) return;
+      recordCall = b.dataset.record === "1";
+      syncRecordButtons();
+      setStatus(recordCall ? "Ready · recording enabled" : "Ready");
+    }));
+
+    function log(msg) {
+      appendEntry(logEl, logPlaceholder, `[${new Date().toLocaleTimeString()}] ${msg}`);
+    }
+    function appendEntry(element, placeholder, entry) {
+      if (element.textContent === placeholder) element.textContent = "";
+      element.textContent = `${element.textContent}${entry}\n`.slice(-3500);
+      element.scrollTop = element.scrollHeight;
+    }
+    function setStatus(text, mode = "") {
+      statusEl.textContent = text;
+      statusEl.parentElement.dataset.state = mode;
+      connectionEl.dataset.state = mode;
+      connectionEl.textContent = { live: "Online", connecting: "Connecting" }[mode] || "Offline";
+    }
+    function syncCallControls() {
+      toggleBtn.classList.toggle("stop", running);
+      toggleBtn.setAttribute("aria-label", running ? "Stop translation" : "Start translation");
+      micHint.textContent = running ? "Tap to stop" : "Tap to start";
+    }
+
+    function downsample(float32, inRate, outRate = 16000) {
+      if (inRate === outRate) return float32;
+      const ratio = inRate / outRate;
+      const out = new Float32Array(Math.floor(float32.length / ratio));
+      for (let i = 0; i < out.length; i++) out[i] = float32[Math.floor(i * ratio)];
+      return out;
+    }
+    function floatTo16(float32) {
+      const buf = new ArrayBuffer(float32.length * 2);
+      const view = new DataView(buf);
+      for (let i = 0; i < float32.length; i++) {
+        const s = Math.max(-1, Math.min(1, float32[i]));
+        view.setInt16(i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+      }
+      return new Uint8Array(buf);
+    }
+    function concatChunks(chunks) {
+      let total = 0;
+      for (const c of chunks) total += c.length;
+      const out = new Uint8Array(total);
+      let off = 0;
+      for (const c of chunks) { out.set(c, off); off += c.length; }
+      return out;
+    }
+    function pcm16ToWavBlob(pcm, sampleRate) {
+      const buffer = new ArrayBuffer(44 + pcm.length);
+      const view = new DataView(buffer);
+      const writeStr = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+      writeStr(0, "RIFF");
+      view.setUint32(4, 36 + pcm.length, true);
+      writeStr(8, "WAVE");
+      writeStr(12, "fmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, "data");
+      view.setUint32(40, pcm.length, true);
+      new Uint8Array(buffer, 44).set(pcm);
+      return new Blob([buffer], { type: "audio/wav" });
+    }
+    function downloadBlob(blob, filename) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+    function saveRecording() {
+      if (!recordCall) return;
+      const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+      const mic = concatChunks(micChunks);
+      const tr = concatChunks(translationChunks);
+      if (mic.length) downloadBlob(pcm16ToWavBlob(mic, 16000), `sintam_mic_${stamp}.wav`);
+      if (tr.length) downloadBlob(pcm16ToWavBlob(tr, 24000), `sintam_translation_${stamp}.wav`);
+      if (transcriptLines.length) {
+        downloadBlob(new Blob([transcriptLines.join("\n") + "\n"], { type: "text/plain" }), `sintam_transcript_${stamp}.txt`);
+      }
+      log(`Recording downloaded (${stamp})`);
+    }
+    function playPcm16(pcm) {
+      if (!playCtx) return;
+      if (recordCall) translationChunks.push(pcm.slice ? pcm.slice() : new Uint8Array(pcm));
+      const samples = pcm.length / 2;
+      const audio = playCtx.createBuffer(1, samples, 24000);
+      const ch = audio.getChannelData(0);
+      const view = new DataView(pcm.buffer, pcm.byteOffset, pcm.byteLength);
+      for (let i = 0; i < samples; i++) ch[i] = view.getInt16(i * 2, true) / 0x8000;
+      playQueue.push(audio);
+      if (!playing) drainPlay();
+    }
+    function drainPlay() {
+      if (!playQueue.length) { playing = false; return; }
+      playing = true;
+      const buffer = playQueue.shift();
+      const src = playCtx.createBufferSource();
+      src.buffer = buffer;
+      src.connect(playCtx.destination);
+      src.onended = drainPlay;
+      src.start();
+    }
+
+    async function start() {
+      setStatus("Connecting…", "connecting");
+      micChunks = [];
+      translationChunks = [];
+      transcriptLines = [];
+      const cfg = await fetch("/api/local-config").then((r) => r.json());
+      if (!cfg.token) throw new Error("CALL_ENGINE_TOKEN missing on server");
+
+      const speaker = language === "sinhala" ? "A" : "B";
+      const hear = language === "sinhala" ? "B" : "A";
+      const wsUrl = `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/call?a=si&b=ta&token=${encodeURIComponent(cfg.token)}`;
+
+      socket = new WebSocket(wsUrl);
+      socket.binaryType = "arraybuffer";
+
+      await new Promise((resolve, reject) => {
+        const t = setTimeout(() => reject(new Error("Engine did not become ready")), 25000);
+        socket.onmessage = (ev) => {
+          if (typeof ev.data === "string") {
+            const msg = JSON.parse(ev.data);
+            if (msg.type === "ready") { clearTimeout(t); resolve(); }
+          }
+        };
+        socket.onerror = () => { clearTimeout(t); reject(new Error("WebSocket error")); };
+        socket.onclose = () => { clearTimeout(t); reject(new Error("WebSocket closed before ready")); };
+      });
+      log(recordCall ? "Engine ready (recording ON)" : "Engine ready");
+
+      socket.onmessage = (ev) => {
+        if (typeof ev.data === "string") {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === "transcription") {
+            appendEntry(transcriptLog, transcriptPlaceholder, `You: ${msg.text}${msg.finished ? "" : " …"}`);
+            if (recordCall) transcriptLines.push(`YOU: ${msg.text}`);
+          }
+          if (msg.type === "translation") {
+            appendEntry(transcriptLog, transcriptPlaceholder, `Translation: ${msg.text}${msg.finished ? "" : " …"}`);
+            if (recordCall) transcriptLines.push(`TRANSLATION: ${msg.text}`);
+            if (running) setStatus("Playing translation", "live");
+          }
+          return;
+        }
+        const bytes = new Uint8Array(ev.data);
+        if (String.fromCharCode(bytes[0]) !== hear) return;
+        playPcm16(bytes.subarray(1));
+      };
+      socket.onclose = () => {
+        if (!running) return;
+        stop(false);
+        setOptionsDisabled(false);
+        log("Disconnected");
+        setStatus("Disconnected", "error");
+      };
+
+      playCtx = new AudioContext({ sampleRate: 24000 });
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 },
+      });
+      if (socket.readyState !== WebSocket.OPEN) throw new Error("Engine disconnected during setup");
+      micCtx = new AudioContext();
+      const source = micCtx.createMediaStreamSource(micStream);
+      processor = micCtx.createScriptProcessor(4096, 1, 1);
+      processor.onaudioprocess = (e) => {
+        if (!running || socket.readyState !== WebSocket.OPEN) return;
+        const input = e.inputBuffer.getChannelData(0);
+        let peak = 0;
+        for (let i = 0; i < input.length; i++) peak = Math.max(peak, Math.abs(input[i]));
+        levelEl.style.setProperty("--level", Math.min(1, peak * 1.4));
+        const pcm = floatTo16(downsample(input, micCtx.sampleRate, 16000));
+        for (let off = 0; off < pcm.length; off += 6400) {
+          const slice = pcm.subarray(off, off + 6400);
+          if (slice.length < 2) continue;
+          if (recordCall) micChunks.push(slice.slice());
+          const frame = new Uint8Array(1 + slice.length);
+          frame[0] = speaker.charCodeAt(0);
+          frame.set(slice, 1);
+          socket.send(frame.buffer);
+        }
+      };
+      source.connect(processor);
+      processor.connect(micCtx.destination);
+
+      running = true;
+      syncCallControls();
+      setStatus(recordCall ? "Listening · recording" : "Listening", "live");
+    }
+
+    function stop(closeSocket = true) {
+      const wasRunning = running;
+      running = false;
+      syncCallControls();
+      levelEl.style.setProperty("--level", 0);
+      try { processor && processor.disconnect(); } catch (_) {}
+      try { micStream && micStream.getTracks().forEach((t) => t.stop()); } catch (_) {}
+      try { micCtx && micCtx.close(); } catch (_) {}
+      try { playCtx && playCtx.close(); } catch (_) {}
+      if (closeSocket && socket && socket.readyState <= 1) socket.close();
+      socket = processor = micStream = micCtx = playCtx = null;
+      playQueue = [];
+      playing = false;
+      if (wasRunning && recordCall) saveRecording();
+      setStatus(recordCall ? "Stopped — recording downloaded" : "Stopped");
+    }
+
+    function setOptionsDisabled(disabled) {
+      [...langBtns, ...recordBtns].forEach((button) => { button.disabled = disabled; });
+    }
+
+    toggleBtn.addEventListener("click", async () => {
+      toggleBtn.disabled = true;
+      setOptionsDisabled(true);
+      try {
+        if (running) stop();
+        else await start();
+      } catch (err) {
+        stop();
+        setStatus(err.message || String(err), "error");
+        log(String(err));
+      } finally {
+        toggleBtn.disabled = false;
+        setOptionsDisabled(running);
+      }
+    });
+
+    if (recordCall) setStatus("Ready · recording enabled");
+  </script>
+</body>
+</html>
